@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------
 
 #include "Pal3ToonInput.hlsl"
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
 float3 _LightDirection;

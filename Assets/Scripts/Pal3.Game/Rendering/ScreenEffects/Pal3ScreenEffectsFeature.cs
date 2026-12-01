@@ -8,8 +8,10 @@ namespace Pal3.Game.Rendering.ScreenEffects
     using Engine.UI;
     using UnityEngine;
     using UnityEngine.Rendering;
+#if UNITY_6000_0_OR_NEWER
     using UnityEngine.Rendering.RenderGraphModule;
     using UnityEngine.Rendering.RenderGraphModule.Util;
+#endif
     using UnityEngine.Rendering.Universal;
 
     public sealed class Pal3ScreenEffectsFeature : ScriptableRendererFeature
@@ -23,6 +25,7 @@ namespace Pal3.Game.Rendering.ScreenEffects
 
         public override void Create()
         {
+            _pass?.Dispose();
             CoreUtils.Destroy(_distortion);
             CoreUtils.Destroy(_snow);
             _distortion = CoreUtils.CreateEngineMaterial(distortionShader);
@@ -30,7 +33,9 @@ namespace Pal3.Game.Rendering.ScreenEffects
             _pass = new ScreenEffectsPass(_distortion, _snow)
             {
                 renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing,
+#if UNITY_6000_0_OR_NEWER
                 requiresIntermediateTexture = true,
+#endif
             };
         }
 
@@ -47,6 +52,8 @@ namespace Pal3.Game.Rendering.ScreenEffects
 
         protected override void Dispose(bool disposing)
         {
+            _pass?.Dispose();
+            _pass = null;
             CoreUtils.Destroy(_distortion);
             CoreUtils.Destroy(_snow);
         }
@@ -56,6 +63,10 @@ namespace Pal3.Game.Rendering.ScreenEffects
             private static readonly int SceneColorId = Shader.PropertyToID("_Pal3SceneColor");
             private readonly Material _distortion;
             private readonly Material _snow;
+#if !UNITY_6000_0_OR_NEWER
+            private RTHandle _tempTarget;
+            private RTHandle _backdropTarget;
+#endif
 
             public ScreenEffectsPass(Material distortion, Material snow)
             {
@@ -63,6 +74,17 @@ namespace Pal3.Game.Rendering.ScreenEffects
                 _snow = snow;
             }
 
+            public void Dispose()
+            {
+#if !UNITY_6000_0_OR_NEWER
+                _tempTarget?.Release();
+                _tempTarget = null;
+                _backdropTarget?.Release();
+                _backdropTarget = null;
+#endif
+            }
+
+#if UNITY_6000_0_OR_NEWER
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
             {
                 UniversalResourceData resources = frameData.Get<UniversalResourceData>();
@@ -110,6 +132,72 @@ namespace Pal3.Game.Rendering.ScreenEffects
                 graph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(source, destination, material, 0), name);
                 return destination;
             }
+#else
+            public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
+            {
+                var cameraData = renderingData.cameraData;
+                if (!cameraData.camera.TryGetComponent(out Pal3ScreenEffects effects)) return;
+
+                if (effects.Distortion || effects.Snow)
+                {
+                    var desc = cameraData.cameraTargetDescriptor;
+                    desc.depthBufferBits = 0;
+                    desc.msaaSamples = 1;
+                    RenderingUtils.ReAllocateIfNeeded(ref _tempTarget, desc, FilterMode.Bilinear,
+                        TextureWrapMode.Clamp, name: "_Pal3ScreenEffectsTemp");
+                }
+
+                if (cameraData.rendersOverlayUI && RoundedFrostedGlassImage.HasVisibleOverlay(cameraData.camera.targetDisplay))
+                {
+                    var backdropDesc = cameraData.cameraTargetDescriptor;
+                    backdropDesc.width = Mathf.Max(1, backdropDesc.width / 2);
+                    backdropDesc.height = Mathf.Max(1, backdropDesc.height / 2);
+                    backdropDesc.depthBufferBits = 0;
+                    backdropDesc.msaaSamples = 1;
+                    RenderingUtils.ReAllocateIfNeeded(ref _backdropTarget, backdropDesc, FilterMode.Bilinear,
+                        TextureWrapMode.Clamp, name: "Pal3 Frosted Glass Backdrop");
+                }
+            }
+
+            public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
+            {
+                var cameraData = renderingData.cameraData;
+                if (!cameraData.camera.TryGetComponent(out Pal3ScreenEffects effects)) return;
+
+                RTHandle cameraColor = cameraData.renderer.cameraColorTargetHandle;
+                if (cameraColor == null) return;
+
+                CommandBuffer cmd = CommandBufferPool.Get("Pal3 Screen Effects");
+                try
+                {
+                    if (effects.Distortion && _distortion != null && _tempTarget != null)
+                    {
+                        Blitter.BlitCameraTexture(cmd, cameraColor, _tempTarget, _distortion, 0);
+                        Blitter.BlitCameraTexture(cmd, _tempTarget, cameraColor);
+                    }
+
+                    if (effects.Snow && _snow != null && _tempTarget != null)
+                    {
+                        Blitter.BlitCameraTexture(cmd, cameraColor, _tempTarget, _snow, 0);
+                        Blitter.BlitCameraTexture(cmd, _tempTarget, cameraColor);
+                    }
+
+                    if (cameraData.rendersOverlayUI &&
+                        RoundedFrostedGlassImage.HasVisibleOverlay(cameraData.camera.targetDisplay) &&
+                        _backdropTarget != null)
+                    {
+                        Blitter.BlitCameraTexture(cmd, cameraColor, _backdropTarget);
+                        cmd.SetGlobalTexture(SceneColorId, _backdropTarget);
+                    }
+
+                    context.ExecuteCommandBuffer(cmd);
+                }
+                finally
+                {
+                    CommandBufferPool.Release(cmd);
+                }
+            }
+#endif
         }
     }
 }

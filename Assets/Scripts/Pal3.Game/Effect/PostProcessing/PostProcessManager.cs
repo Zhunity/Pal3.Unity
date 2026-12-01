@@ -89,9 +89,18 @@ namespace Pal3.Game.Effect.PostProcessing
             _cameraData.renderPostProcessing = BloomEnabled || _gradingEnabled;
         }
 
+        private static bool IsVolumeStackValid(VolumeStack stack)
+        {
+#if UNITY_6000_0_OR_NEWER
+            return stack?.isValid == true;
+#else
+            return stack != null;
+#endif
+        }
+
         private void RefreshVolumeStack(ScriptableRenderContext context, Camera camera)
         {
-            if (camera != _camera || (!_volumeDirty && _volumeStack?.isValid == true)) return;
+            if (camera != _camera || (!_volumeDirty && IsVolumeStackValid(_volumeStack))) return;
 
             // Rebuild from URP defaults only when settings change. A private stack avoids
             // blending another camera's Volume even when both cameras share a profile.
@@ -115,7 +124,7 @@ namespace Pal3.Game.Effect.PostProcessing
 
         private static void DestroyVolumeStack(VolumeStack stack)
         {
-            if (stack?.isValid != true) return;
+            if (!IsVolumeStackValid(stack)) return;
             var manager = VolumeManager.instance;
             if (manager.stack == stack) manager.ResetMainStack();
             manager.DestroyStack(stack);
@@ -138,7 +147,7 @@ namespace Pal3.Game.Effect.PostProcessing
             {
                 if (_volumeStack != null && _cameraData.volumeStack == _volumeStack)
                 {
-                    _cameraData.volumeStack = _originalVolumeStack?.isValid == true ? _originalVolumeStack : null;
+                    _cameraData.volumeStack = IsVolumeStackValid(_originalVolumeStack) ? _originalVolumeStack : null;
                     _camera.SetVolumeFrameworkUpdateMode(_originalVolumeUpdateMode);
                 }
                 _cameraData.renderPostProcessing = _originalPostProcessing;

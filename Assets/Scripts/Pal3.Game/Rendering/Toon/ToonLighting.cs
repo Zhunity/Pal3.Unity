@@ -48,8 +48,16 @@ namespace Pal3.Game.Rendering.Toon
             light.type = LightType.Point;
             light.cullingMask = SceneLayers;
             light.shadowNearPlane = 0.25f;
+#if UNITY_6000_0_OR_NEWER
             light.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier =
                 UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
+#else
+            typeof(UniversalAdditionalLightData)
+                .GetField("m_AdditionalLightsShadowResolutionTier",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                ?.SetValue(light.GetUniversalAdditionalLightData(),
+                    UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow);
+#endif
             ConfigureFireFill(light, enhanced, indoors, settings);
             return light;
         }

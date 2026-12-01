@@ -94,7 +94,7 @@ half3 ShadeToon(half3 albedo, half3 baked, float4 positionCS, float3 positionWS,
 
     #if defined(_ADDITIONAL_LIGHTS)
         float3 fill = 0;
-        #if USE_CLUSTER_LIGHT_LOOP
+        #if USE_FORWARD_PLUS
             InputData inputData = (InputData)0;
             inputData.positionWS = positionWS;
             inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
@@ -102,7 +102,7 @@ half3 ShadeToon(half3 albedo, half3 baked, float4 positionCS, float3 positionWS,
             // URP stores additional directional lights outside the punctual light clusters.
             [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
             {
-                CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
+                FORWARD_PLUS_SUBTRACTIVE_LIGHT_CHECK
                 fill += ShadeToonFill(lightIndex, positionWS, normalWS);
             }
         #endif

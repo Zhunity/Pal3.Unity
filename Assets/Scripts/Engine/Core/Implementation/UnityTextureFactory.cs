@@ -44,7 +44,11 @@ namespace Engine.Core.Implementation
                 bool uploadCompressed = source.Format != TextureDataFormat.Rgba32 &&
                     options.PreferNativeCompression && !options.KeepCpuReadable && !generateMips &&
                     source.Width % 4 == 0 && source.Height % 4 == 0 &&
+#if UNITY_6000_0_OR_NEWER
                     SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Sample);
+#else
+                    SystemInfo.IsFormatSupported(format, FormatUsage.Sample);
+#endif
                 if (uploadCompressed)
                 {
                     texture = new Texture2D(source.Width, source.Height, format, mipCount, TextureCreationFlags.None);

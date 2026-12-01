@@ -40,7 +40,7 @@ Shader "Pal3/Water"
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 2.0
-            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 

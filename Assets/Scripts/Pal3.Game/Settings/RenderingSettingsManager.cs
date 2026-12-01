@@ -53,7 +53,19 @@ namespace Pal3.Game.Settings
             // Each point-light shadow needs six tiles at the fire lights' Low tier.
             int tilesPerAxis = Mathf.NextPowerOfTwo(Mathf.CeilToInt(Mathf.Sqrt(_gameSettings.ToonFireShadowBudget * 6)));
             int requiredResolution = tilesPerAxis * _pipeline.additionalLightsShadowResolutionTierLow;
-            _pipeline.additionalLightsShadowmapResolution = Math.Max(_originalAdditionalShadowAtlasResolution, requiredResolution);
+            SetAdditionalLightsShadowmapResolution(Math.Max(_originalAdditionalShadowAtlasResolution, requiredResolution));
+        }
+
+        private void SetAdditionalLightsShadowmapResolution(int resolution)
+        {
+            if (_pipeline == null) return;
+#if UNITY_6000_0_OR_NEWER
+            _pipeline.additionalLightsShadowmapResolution = resolution;
+#else
+            typeof(UniversalRenderPipelineAsset)
+                .GetProperty(nameof(UniversalRenderPipelineAsset.additionalLightsShadowmapResolution))
+                ?.SetValue(_pipeline, resolution);
+#endif
         }
 
         public void Dispose()
@@ -62,7 +74,7 @@ namespace Pal3.Game.Settings
             _disposed = true;
             CommandExecutorRegistry<ICommand>.Instance.UnRegister(this);
             _antiAliasing.Dispose();
-            if (_pipeline != null) _pipeline.additionalLightsShadowmapResolution = _originalAdditionalShadowAtlasResolution;
+            SetAdditionalLightsShadowmapResolution(_originalAdditionalShadowAtlasResolution);
         }
 
         public void Update(float deltaTime)

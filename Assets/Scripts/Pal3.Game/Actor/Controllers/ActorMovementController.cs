@@ -366,7 +366,11 @@ namespace Pal3.Game.Actor.Controllers
 
             if (_actionController.GetRigidBody() is { isKinematic: false } actorRigidbody)
             {
+#if UNITY_6000_0_OR_NEWER
                 actorRigidbody.linearVelocity = Vector3.zero;
+#else
+                actorRigidbody.velocity = Vector3.zero;
+#endif
             }
         }
 

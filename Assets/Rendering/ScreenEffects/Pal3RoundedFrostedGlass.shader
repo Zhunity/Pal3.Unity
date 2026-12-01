@@ -37,6 +37,7 @@ Shader "Pal3/RoundedFrostedGlass"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             TEXTURE2D(_Pal3SceneColor);
+            SAMPLER(sampler_LinearClamp);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;

@@ -33,7 +33,9 @@ namespace Pal3.Game
     using SimpleFileBrowser;
     using TMPro;
     using UnityEngine;
+#if UNITY_6000_0_OR_NEWER
     using UnityEngine.Assemblies;
+#endif
     using Transform = UnityEngine.Transform;
 
     /// <summary>
@@ -140,7 +142,11 @@ namespace Pal3.Game
             }
 
             // Create and register IFileReader<T> instances using reflection
+#if UNITY_6000_0_OR_NEWER
             Assembly[] loadedAssemblies = CurrentAssemblies.GetLoadedAssemblies().ToArray();
+#else
+            Assembly[] loadedAssemblies = AppDomain.CurrentDomain.GetAssemblies();
+#endif
             foreach (Assembly assembly in loadedAssemblies)
             {
                 // Get all types that implement any version of IFileReader<>

@@ -4,7 +4,9 @@
 #endif
 
 using UnityEngine;
+#if UNITY_6000_0_OR_NEWER
 using UnityEngine.Assemblies;
+#endif
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -155,7 +157,11 @@ namespace IngameDebugConsole
 #endif
 
 #if UNITY_EDITOR || !NETFX_CORE
+#if UNITY_6000_0_OR_NEWER
 			foreach( Assembly assembly in CurrentAssemblies.GetLoadedAssemblies() )
+#else
+			foreach( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
+#endif
 #else
 			foreach( Assembly assembly in new Assembly[] { typeof( DebugLogConsole ).Assembly } ) // On UWP, at least search this plugin's Assembly for console methods
 #endif

@@ -13,7 +13,9 @@ namespace Pal3.Game.Tests
     using Constants;
     using NUnit.Framework;
     using UnityEditor;
+#if UNITY_6000_0_OR_NEWER
     using UnityEngine.Assemblies;
+#endif
 
     public sealed class ReleaseArchiveTests
     {
@@ -27,7 +29,11 @@ namespace Pal3.Game.Tests
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(playerPath));
                 File.WriteAllBytes(playerPath, new byte[] { 1, 2, 3 });
+#if UNITY_6000_0_OR_NEWER
                 Type pipeline = CurrentAssemblies.GetLoadedAssemblies().Select(a => a.GetType("Editor.ReleaseBuildPipeline")).First(t => t != null);
+#else
+                Type pipeline = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Editor.ReleaseBuildPipeline")).First(t => t != null);
+#endif
                 MethodInfo zip = pipeline.GetMethod("ZipReleaseFiles", BindingFlags.Static | BindingFlags.NonPublic, null, new[] { typeof(string) }, null);
                 zip.Invoke(null, new object[] { output });
                 string archive = Path.Combine(output, "Release", $"{GameConstants.AppName}_v{PlayerSettings.bundleVersion}_Windows_x64.zip");

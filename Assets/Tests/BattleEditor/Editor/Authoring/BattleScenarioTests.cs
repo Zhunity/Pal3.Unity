@@ -52,7 +52,7 @@ namespace Pal3.BattleEditor.Tests
             {
                 try
                 {
-                    foreach (BattleScenarioAsset draft in Resources.FindObjectsOfTypeAll<BattleScenarioAsset>().Where(value => value.GetEntityId().ToString() == draftId))
+                    foreach (BattleScenarioAsset draft in Resources.FindObjectsOfTypeAll<BattleScenarioAsset>().Where(value => GetObjectId(value) == draftId))
                     {
                         Undo.ClearUndo(draft);
                         Object.DestroyImmediate(draft);
@@ -333,16 +333,16 @@ namespace Pal3.BattleEditor.Tests
                 Assert.That(draft.Scenario.Money, Is.Zero);
                 Undo.PerformRedo();
                 Assert.That(draft.Scenario.Money, Is.EqualTo(123));
-                SessionState.SetString(ReloadWindow + ".WindowId", window.GetEntityId().ToString());
-                SessionState.SetString(ReloadWindow + ".DraftId", draft.GetEntityId().ToString());
+                SessionState.SetString(ReloadWindow + ".WindowId", GetObjectId(window));
+                SessionState.SetString(ReloadWindow + ".DraftId", GetObjectId(draft));
                 SessionState.SetBool(ReloadWindow, true);
                 EditorUtility.RequestScriptReload();
             }
             yield return new WaitForDomainReload();
             var restored = Resources.FindObjectsOfTypeAll<BattleEditorWindow>().Single(window => window.name == ReloadWindow);
             var restoredDraft = (BattleScenarioAsset)typeof(BattleEditorWindow).GetField("_draft", Private).GetValue(restored);
-            Assert.That(restored.GetEntityId().ToString(), Is.EqualTo(SessionState.GetString(ReloadWindow + ".WindowId", "")));
-            Assert.That(restoredDraft.GetEntityId().ToString(), Is.EqualTo(SessionState.GetString(ReloadWindow + ".DraftId", "")));
+            Assert.That(GetObjectId(restored), Is.EqualTo(SessionState.GetString(ReloadWindow + ".WindowId", "")));
+            Assert.That(GetObjectId(restoredDraft), Is.EqualTo(SessionState.GetString(ReloadWindow + ".DraftId", "")));
             Assert.That(typeof(EditorWindow).GetField("m_Parent", Private).GetValue(restored), Is.Null);
             var session = (BattleEditorSession)typeof(BattleEditorWindow).GetField("_session", Private).GetValue(restored);
             Assert.That(session.Data, Is.Null, "Draft persistence must not load user game data.");
@@ -353,6 +353,15 @@ namespace Pal3.BattleEditor.Tests
             Object.DestroyImmediate(restored);
             Assert.That(restored == null, Is.True);
             Assert.That(restoredDraft == null, Is.True);
+        }
+
+        private static string GetObjectId(Object obj)
+        {
+#if UNITY_6000_0_OR_NEWER
+            return obj.GetEntityId().ToString();
+#else
+            return obj.GetInstanceID().ToString();
+#endif
         }
     }
 }

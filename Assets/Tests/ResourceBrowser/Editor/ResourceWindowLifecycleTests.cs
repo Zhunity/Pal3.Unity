@@ -66,7 +66,7 @@ namespace Pal3.ResourceBrowser.Tests
                 try
                 {
                     // Recover an orphan too if the reference itself was lost by a regression.
-                    foreach (ResourceTextDraft draft in Resources.FindObjectsOfTypeAll<ResourceTextDraft>().Where(value => value.GetEntityId().ToString() == draftId))
+                    foreach (ResourceTextDraft draft in Resources.FindObjectsOfTypeAll<ResourceTextDraft>().Where(value => GetObjectId(value) == draftId))
                     {
                         Undo.ClearUndo(draft);
                         Object.DestroyImmediate(draft);
@@ -426,8 +426,8 @@ namespace Pal3.ResourceBrowser.Tests
                 serialized.FindProperty("_textDraft").objectReferenceValue = draft;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 typeof(ResourceBrowserWindow).GetMethod("UpdateTextDirty", Private).Invoke(window, null);
-                SessionState.SetString(WindowName + ".WindowId", window.GetEntityId().ToString());
-                SessionState.SetString(WindowName + ".DraftId", draft.GetEntityId().ToString());
+                SessionState.SetString(WindowName + ".WindowId", GetObjectId(window));
+                SessionState.SetString(WindowName + ".DraftId", GetObjectId(draft));
                 SessionState.SetBool(WindowName, true);
                 EditorUtility.RequestScriptReload();
             }
@@ -436,8 +436,8 @@ namespace Pal3.ResourceBrowser.Tests
             using var restoredObject = new SerializedObject(restored);
             var restoredDraft = (ResourceTextDraft)restoredObject.FindProperty("_textDraft").objectReferenceValue;
             Assert.That(restoredDraft, Is.Not.Null);
-            Assert.That(restored.GetEntityId().ToString(), Is.EqualTo(SessionState.GetString(WindowName + ".WindowId", "")), "The original native window must survive, not be recreated.");
-            Assert.That(restoredDraft.GetEntityId().ToString(), Is.EqualTo(SessionState.GetString(WindowName + ".DraftId", "")), "The original native draft must survive, not be reconstructed from the source file.");
+            Assert.That(GetObjectId(restored), Is.EqualTo(SessionState.GetString(WindowName + ".WindowId", "")), "The original native window must survive, not be recreated.");
+            Assert.That(GetObjectId(restoredDraft), Is.EqualTo(SessionState.GetString(WindowName + ".DraftId", "")), "The original native draft must survive, not be reconstructed from the source file.");
             Assert.That(typeof(EditorWindow).GetField("m_Parent", Private).GetValue(restored), Is.Null, "Persistence must not attach a desktop GUI host.");
             Assert.That(typeof(ResourceBrowserWindow).GetField("_scan", Private).GetValue(restored), Is.Null, "No background index of user data should be started.");
             Assert.That(restoredDraft.Text, Is.EqualTo("unsaved text after reload"));
@@ -452,6 +452,15 @@ namespace Pal3.ResourceBrowser.Tests
             Assert.That(restored == null, Is.True);
             Assert.That(restoredDraft == null, Is.True);
             // TearDown owns recovery even if the framework aborts at the yield.
+        }
+
+        private static string GetObjectId(Object obj)
+        {
+#if UNITY_6000_0_OR_NEWER
+            return obj.GetEntityId().ToString();
+#else
+            return obj.GetInstanceID().ToString();
+#endif
         }
     }
 }

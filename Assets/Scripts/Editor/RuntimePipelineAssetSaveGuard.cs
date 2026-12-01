@@ -78,7 +78,13 @@ namespace Editor
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
             if (pipeline == null) return;
             pipeline.msaaSampleCount = snapshot.Msaa;
+#if UNITY_6000_0_OR_NEWER
             pipeline.additionalLightsShadowmapResolution = snapshot.ShadowAtlas;
+#else
+            typeof(UniversalRenderPipelineAsset)
+                .GetProperty(nameof(UniversalRenderPipelineAsset.additionalLightsShadowmapResolution))
+                ?.SetValue(pipeline, snapshot.ShadowAtlas);
+#endif
         }
 
         private static void RestoreAndClear()
